@@ -5,31 +5,20 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * @property int $id
- * @property string $name
- * @property string $email
- * @property string $password
- * @property string $role
- * @property bool $is_blocked
- * @property Carbon|null $blocked_at
- * @property string|null $block_reason
- */
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
-
     public const ROLE_CUSTOMER = 'pelanggan';
 
     public const ROLE_EMPLOYEE = 'karyawan';
 
     public const ROLE_ADMIN = 'admin';
+
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -40,6 +29,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'is_blocked',
+        'blocked_at',
+        'block_reason',
     ];
 
     /**
@@ -60,7 +53,6 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_blocked' => 'boolean',
             'blocked_at' => 'datetime',
@@ -69,7 +61,7 @@ class User extends Authenticatable
 
     public function hasStaffAccess(): bool
     {
-        return \in_array($this->role, [self::ROLE_EMPLOYEE, self::ROLE_ADMIN], true);
+        return in_array($this->role, [self::ROLE_EMPLOYEE, self::ROLE_ADMIN], true);
     }
 
     public function orders(): HasMany

@@ -14,6 +14,21 @@
             @if ($order->paid_at)<p><strong>Dibayar pada:</strong> {{ $order->paid_at->format('d M Y H:i') }}</p>@endif
             <p><strong>Alamat:</strong><br>{{ $order->shipping_address }}</p>
         </article>
+        @if ($order->status === \App\Models\Order::STATUS_CANCELLED)
+            <div class="order-cancelled-note"><strong>Pesanan dibatalkan.</strong> Hubungi HikeTech jika kamu membutuhkan bantuan.</div>
+        @else
+            @php($progressStages = [\App\Models\Order::STATUS_UNPAID, \App\Models\Order::STATUS_PROCESSING, \App\Models\Order::STATUS_SHIPPED, \App\Models\Order::STATUS_COMPLETED])
+            @php($progressLabels = ['Menunggu pembayaran', 'Diproses', 'Dikirim', 'Selesai'])
+            @php($progressIndex = array_search($order->status, $progressStages, true))
+            <section class="order-progress" aria-label="Progres pesanan">
+                @foreach ($progressLabels as $index => $label)
+                    <div class="progress-step {{ $index <= $progressIndex ? 'is-complete' : '' }} {{ $index === $progressIndex ? 'is-current' : '' }}">
+                        <span class="progress-marker">{{ $index < $progressIndex ? '✓' : $index + 1 }}</span>
+                        <span>{{ $label }}</span>
+                    </div>
+                @endforeach
+            </section>
+        @endif
         <div class="staff-table-wrap">
             <table class="staff-table">
                 <thead><tr><th>Produk</th><th>Harga satuan</th><th>Jumlah</th><th>Subtotal</th></tr></thead>

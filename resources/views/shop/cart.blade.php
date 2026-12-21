@@ -28,7 +28,7 @@
                                 <td>
                                     <form method="POST" action="{{ route('cart.update', $product) }}">
                                         @csrf
-                                        @method('PUT')
+                                        @method('PATCH')
                                         <input aria-label="Jumlah {{ $product->name }}" name="quantity" type="number" value="{{ $quantity }}" min="1" max="{{ min(100, $product->stock) }}" required>
                                         <button class="button button-light" type="submit">Ubah</button>
                                     </form>

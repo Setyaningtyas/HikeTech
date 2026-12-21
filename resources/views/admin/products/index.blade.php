@@ -9,6 +9,12 @@
             <a class="button button-light" href="{{ route('admin.dashboard') }}">Dashboard</a>
             <a class="button" href="{{ route('admin.products.create') }}">Tambah produk</a>
         </nav>
+        <form class="panel-filter" method="GET" action="{{ route('admin.products') }}">
+            <div class="field"><label for="admin-product-q">Cari nama atau SKU</label><input id="admin-product-q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="Contoh: sepatu, HT-SEP-001"></div>
+            <div class="field"><label for="admin-product-stock">Ketersediaan stok</label><select id="admin-product-stock" name="stock"><option value="">Semua produk</option><option value="available" @selected(($filters['stock'] ?? '') === 'available')>Ada stok</option><option value="low" @selected(($filters['stock'] ?? '') === 'low')>Stok menipis (1–5)</option><option value="out" @selected(($filters['stock'] ?? '') === 'out')>Habis</option></select></div>
+            <button class="button" type="submit">Cari & filter</button>
+            @if (!empty($filters['q']) || !empty($filters['stock'])) <a class="text-link" href="{{ route('admin.products') }}">Reset</a> @endif
+        </form>
         @if (session('status')) <div class="form-success staff-message" role="status">{{ session('status') }}</div> @endif
         @if ($errors->any()) <div class="form-error staff-message" role="alert">{{ $errors->first() }}</div> @endif
         <div class="staff-table-wrap">

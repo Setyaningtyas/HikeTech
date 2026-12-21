@@ -41,7 +41,6 @@ STAFF_ACCOUNT_PASSWORD="GantiPasswordLokal2026!"
 
 Admin opsional. Jika ingin membuatnya, isi juga ketiga variabel `ADMIN_ACCOUNT_NAME`,
 `ADMIN_ACCOUNT_EMAIL`, dan `ADMIN_ACCOUNT_PASSWORD`; jika tidak, biarkan semuanya kosong.
-Gunakan password pribadi yang kuat dan jangan commit `.env`.
 
 Setelah mengubah `.env`, jalankan:
 
@@ -69,6 +68,16 @@ Perintah `php artisan migrate` pada langkah setup membuat tabel `users` dengan r
 `karyawan`, atau `admin`, status blacklist, serta tabel produk. Registrasi publik hanya dapat
 membuat akun pelanggan; role staff tidak dapat dipilih dari form. Pembuatan akun staff/admin
 opsional dan dijelaskan di langkah sebelumnya.
+
+Skema aktif memakai `users` untuk semua akun dan `products` untuk katalog. `orders` menyimpan
+pesanan dan status pembayaran, sedangkan `order_items` menyimpan snapshot nama, SKU, dan harga
+produk saat checkout. Keranjang disimpan di session, bukan di tabel terpisah. Reset kata sandi
+menggunakan `password_reset_tokens`. Cache, session, dan antrean memakai driver sesuai `.env`; tabel
+framework untuk driver database tetap disediakan. Skema lama berbahasa Indonesia seperti `pelanggan`,
+`karyawan`, `kategori`, `produk`, `riwayat_stok`, `blacklist`, `keranjang`, dan `pesanan` udah
+dipensiunkan (maap deca); migration baseline cuma membuat tabel yang dipakai aplikasi sekarang.
+Database baru dibuat satu baseline di `database/migrations`; perubahan skema berikutnya
+dapat ditambahkan sebagai migration kecil sesuai kebutuhan.
 
 ## Fitur autentikasi dan karyawan
 

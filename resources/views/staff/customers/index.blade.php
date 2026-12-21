@@ -10,6 +10,12 @@
             <a class="button button-light" href="{{ route('staff.home') }}">Dashboard karyawan</a>
             <a class="button button-light" href="{{ route('staff.products') }}">Produk & stok</a>
         </nav>
+        <form class="panel-filter" method="GET" action="{{ route('staff.customers.index') }}">
+            <div class="field"><label for="staff-customer-q">Cari nama atau email</label><input id="staff-customer-q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="Nama atau alamat email"></div>
+            <div class="field"><label for="account-status">Status akun</label><select id="account-status" name="account_status"><option value="">Semua status</option><option value="active" @selected(($filters['account_status'] ?? '') === 'active')>Aktif</option><option value="blocked" @selected(($filters['account_status'] ?? '') === 'blocked')>Diblokir</option></select></div>
+            <button class="button" type="submit">Cari & filter</button>
+            @if (!empty($filters['q']) || !empty($filters['account_status'])) <a class="text-link" href="{{ route('staff.customers.index') }}">Reset</a> @endif
+        </form>
         <div class="staff-table-wrap">
             <table class="staff-table">
                 <thead>
@@ -23,9 +29,9 @@
                             <td>{{ $customer->created_at?->format('d M Y') }}</td>
                             <td>
                                 @if ($customer->is_blocked)
-                                    <span class="staff-status staff-status-blocked">Diblokir</span>
+                                    <span class="status-pill status-pill-blocked">Diblokir</span>
                                 @else
-                                    <span class="staff-status">Aktif</span>
+                                    <span class="status-pill status-pill-paid">Aktif</span>
                                 @endif
                             </td>
                             <td><a class="text-link" href="{{ route('staff.customers.show', $customer) }}">Lihat profil</a></td>

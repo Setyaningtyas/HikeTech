@@ -9,14 +9,50 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TransactionController extends Controller
 {
-    public function products(): View
+    public function products(Request $request): View|RedirectResponse
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'min_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'max_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'sort' => ['nullable', Rule::in(['newest', 'name', 'price_asc', 'price_desc'])],
+        ]);
+
+        if (
+            isset($filters['min_price'], $filters['max_price'])
+            && (float) $filters['max_price'] < (float) $filters['min_price']
+        ) {
+            return back()->withInput()->withErrors([
+                'max_price' => 'Harga maksimum harus lebih besar atau sama dengan harga minimum.',
+            ]);
+        }
+
+        $products = Product::query()
+            ->where('stock', '>', 0)
+            ->when($filters['q'] ?? null, function ($query, string $term): void {
+                $query->where(function ($search) use ($term): void {
+                    $search->where('name', 'like', '%'.$term.'%')
+                        ->orWhere('sku', 'like', '%'.$term.'%');
+                });
+            })
+            ->when(isset($filters['min_price']), fn ($query) => $query->where('price', '>=', $filters['min_price']))
+            ->when(isset($filters['max_price']), fn ($query) => $query->where('price', '<=', $filters['max_price']));
+
+        match ($filters['sort'] ?? 'newest') {
+            'name' => $products->orderBy('name'),
+            'price_asc' => $products->orderBy('price')->orderBy('name'),
+            'price_desc' => $products->orderByDesc('price')->orderBy('name'),
+            default => $products->latest(),
+        };
+
         return view('shop.products', [
-            'products' => Product::where('stock', '>', 0)->orderBy('name')->paginate(16),
+            'products' => $products->paginate(12)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 
@@ -165,8 +201,24 @@ class TransactionController extends Controller
 
     public function history(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:40'],
+            'status' => ['nullable', Rule::in([
+                Order::STATUS_UNPAID,
+                Order::STATUS_PROCESSING,
+                Order::STATUS_SHIPPED,
+                Order::STATUS_COMPLETED,
+                Order::STATUS_CANCELLED,
+            ])],
+        ]);
+
+        $orders = $request->user()->orders()
+            ->when($filters['q'] ?? null, fn ($query, string $term) => $query->where('order_number', 'like', '%'.$term.'%'))
+            ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status));
+
         return view('shop.orders.index', [
-            'orders' => $request->user()->orders()->latest()->paginate(15),
+            'orders' => $orders->latest()->paginate(15)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 

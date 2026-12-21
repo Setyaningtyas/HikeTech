@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\ProductSkuGenerator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,15 +18,33 @@ class StaffController extends Controller
     {
         return view('staff.index', [
             'productCount' => Product::count(),
+            'lowStockCount' => Product::whereBetween('stock', [1, 5])->count(),
+            'outOfStockCount' => Product::where('stock', 0)->count(),
             'customerCount' => User::where('role', User::ROLE_CUSTOMER)->count(),
             'blockedCount' => User::where('role', User::ROLE_CUSTOMER)->where('is_blocked', true)->count(),
         ]);
     }
 
-    public function products(): View
+    public function products(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'stock' => ['nullable', 'in:available,low,out'],
+        ]);
+        $products = Product::query()
+            ->when($filters['q'] ?? null, function (Builder $query, string $term): void {
+                $query->where(function (Builder $search) use ($term): void {
+                    $search->where('name', 'like', '%'.$term.'%')
+                        ->orWhere('sku', 'like', '%'.$term.'%');
+                });
+            })
+            ->when(($filters['stock'] ?? null) === 'available', fn (Builder $query) => $query->where('stock', '>', 0))
+            ->when(($filters['stock'] ?? null) === 'low', fn (Builder $query) => $query->whereBetween('stock', [1, 5]))
+            ->when(($filters['stock'] ?? null) === 'out', fn (Builder $query) => $query->where('stock', 0));
+
         return view('staff.products', [
-            'products' => Product::orderBy('name')->paginate(20),
+            'products' => $products->orderBy('name')->paginate(20)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 
@@ -62,12 +81,25 @@ class StaffController extends Controller
         return back()->with('status', "Stok {$product->name} ditambahkan.");
     }
 
-    public function customers(): View
+    public function customers(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'account_status' => ['nullable', 'in:active,blocked'],
+        ]);
+        $customers = User::where('role', User::ROLE_CUSTOMER)
+            ->when($filters['q'] ?? null, function (Builder $query, string $term): void {
+                $query->where(function (Builder $search) use ($term): void {
+                    $search->where('name', 'like', '%'.$term.'%')
+                        ->orWhere('email', 'like', '%'.$term.'%');
+                });
+            })
+            ->when(($filters['account_status'] ?? null) === 'active', fn (Builder $query) => $query->where('is_blocked', false))
+            ->when(($filters['account_status'] ?? null) === 'blocked', fn (Builder $query) => $query->where('is_blocked', true));
+
         return view('staff.customers.index', [
-            'customers' => User::where('role', User::ROLE_CUSTOMER)
-                ->orderByDesc('created_at')
-                ->paginate(20),
+            'customers' => $customers->orderByDesc('created_at')->paginate(20)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 

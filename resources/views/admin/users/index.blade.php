@@ -13,6 +13,11 @@
                 <a class="button button-light" href="{{ route('admin.employees') }}">Kelola karyawan</a>
             @endif
         </nav>
+        <form class="panel-filter panel-filter-search" method="GET" action="{{ $accountType === 'karyawan' ? route('admin.employees') : route('admin.customers') }}">
+            <div class="field"><label for="account-search">Cari nama atau email {{ $accountType }}</label><input id="account-search" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="Nama atau alamat email"></div>
+            <button class="button" type="submit">Cari akun</button>
+            @if (!empty($filters['q'])) <a class="text-link" href="{{ $accountType === 'karyawan' ? route('admin.employees') : route('admin.customers') }}">Reset</a> @endif
+        </form>
         @if (session('status')) <div class="form-success staff-message" role="status">{{ session('status') }}</div> @endif
         @if ($errors->any()) <div class="form-error staff-message" role="alert">{{ $errors->first() }}</div> @endif
         <div class="staff-table-wrap">
@@ -26,9 +31,9 @@
                             <td>{{ $user->created_at?->format('d M Y') }}</td>
                             <td>
                                 @if ($accountType === 'pelanggan' && $user->is_blocked)
-                                    <span class="staff-status staff-status-blocked">Blacklist</span>
+                                    <span class="status-pill status-pill-blocked">Blacklist</span>
                                 @else
-                                    <span class="staff-status">Aktif</span>
+                                    <span class="status-pill status-pill-paid">Aktif</span>
                                 @endif
                             </td>
                             <td>

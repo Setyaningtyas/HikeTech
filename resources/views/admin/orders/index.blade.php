@@ -11,6 +11,7 @@
         @if ($errors->any()) <div class="form-error staff-message" role="alert">{{ $errors->first() }}</div> @endif
 
         <form class="dashboard-filter" method="GET" action="{{ route('admin.orders') }}">
+            <div class="field"><label for="order-query">Cari pesanan/pelanggan</label><input id="order-query" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="Nomor pesanan, nama, atau email"></div>
             <div class="field"><label for="from">Dari tanggal</label><input id="from" name="from" type="date" value="{{ $filters['from'] ?? '' }}"></div>
             <div class="field"><label for="to">Sampai tanggal</label><input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}"></div>
             <div class="field">
@@ -44,7 +45,7 @@
                             <td>{{ $order->user->name }}<br><small>{{ $order->user->email }}</small></td>
                             <td>{{ $order->created_at->format('d M Y H:i') }}</td>
                             <td>Rp{{ number_format((float) $order->total, 0, ',', '.') }}</td>
-                            <td>{{ ucfirst(str_replace('_', ' ', $order->payment_status)) }}<br>{{ ucfirst(str_replace('_', ' ', $order->status)) }}</td>
+                            <td><span class="status-pill status-pill-{{ $order->payment_status === 'dibayar' ? 'paid' : 'unpaid' }}">{{ ucfirst(str_replace('_', ' ', $order->payment_status)) }}</span><br><span class="status-pill status-pill-{{ $order->status }}">{{ ucfirst(str_replace('_', ' ', $order->status)) }}</span></td>
                             <td>
                                 <form method="POST" action="{{ route('admin.orders.update', $order) }}" class="staff-form">
                                     @csrf

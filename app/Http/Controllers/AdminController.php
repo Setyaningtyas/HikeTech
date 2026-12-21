@@ -40,14 +40,33 @@ class AdminController extends Controller
             'customerCount' => User::where('role', User::ROLE_CUSTOMER)->count(),
             'employeeCount' => User::where('role', User::ROLE_EMPLOYEE)->count(),
             'productCount' => Product::count(),
+            'lowStockCount' => Product::whereBetween('stock', [1, 5])->count(),
+            'outOfStockCount' => Product::where('stock', 0)->count(),
             'orders' => (clone $orders)->with('user')->latest()->limit(10)->get(),
         ]);
     }
 
-    public function products(): View
+    public function products(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'stock' => ['nullable', Rule::in(['available', 'low', 'out'])],
+        ]);
+
+        $products = Product::query()
+            ->when($filters['q'] ?? null, function (Builder $query, string $term): void {
+                $query->where(function (Builder $search) use ($term): void {
+                    $search->where('name', 'like', '%'.$term.'%')
+                        ->orWhere('sku', 'like', '%'.$term.'%');
+                });
+            })
+            ->when(($filters['stock'] ?? null) === 'available', fn (Builder $query) => $query->where('stock', '>', 0))
+            ->when(($filters['stock'] ?? null) === 'low', fn (Builder $query) => $query->whereBetween('stock', [1, 5]))
+            ->when(($filters['stock'] ?? null) === 'out', fn (Builder $query) => $query->where('stock', 0));
+
         return view('admin.products.index', [
-            'products' => Product::orderBy('name')->paginate(20),
+            'products' => $products->orderBy('name')->paginate(20)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 
@@ -122,23 +141,39 @@ class AdminController extends Controller
         return redirect()->route('admin.products')->with('status', 'Produk berhasil dihapus.');
     }
 
-    public function customers(): View
+    public function customers(Request $request): View
     {
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $users = User::where('role', User::ROLE_CUSTOMER)
+            ->when($filters['q'] ?? null, function (Builder $query, string $term): void {
+                $query->where(function (Builder $search) use ($term): void {
+                    $search->where('name', 'like', '%'.$term.'%')
+                        ->orWhere('email', 'like', '%'.$term.'%');
+                });
+            });
+
         return view('admin.users.index', [
-            'users' => User::where('role', User::ROLE_CUSTOMER)
-                ->orderByDesc('created_at')
-                ->paginate(20),
+            'users' => $users->orderByDesc('created_at')->paginate(20)->withQueryString(),
             'accountType' => 'pelanggan',
+            'filters' => $filters,
         ]);
     }
 
-    public function employees(): View
+    public function employees(Request $request): View
     {
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $users = User::where('role', User::ROLE_EMPLOYEE)
+            ->when($filters['q'] ?? null, function (Builder $query, string $term): void {
+                $query->where(function (Builder $search) use ($term): void {
+                    $search->where('name', 'like', '%'.$term.'%')
+                        ->orWhere('email', 'like', '%'.$term.'%');
+                });
+            });
+
         return view('admin.users.index', [
-            'users' => User::where('role', User::ROLE_EMPLOYEE)
-                ->orderByDesc('created_at')
-                ->paginate(20),
+            'users' => $users->orderByDesc('created_at')->paginate(20)->withQueryString(),
             'accountType' => 'karyawan',
+            'filters' => $filters,
         ]);
     }
 
@@ -235,6 +270,7 @@ class AdminController extends Controller
     public function orders(Request $request): View
     {
         $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'payment_status' => ['nullable', Rule::in([Order::PAYMENT_PAID, Order::PAYMENT_UNPAID])],
@@ -242,6 +278,15 @@ class AdminController extends Controller
         ]);
 
         $orders = Order::with(['user', 'items'])->latest();
+        if (isset($filters['q'])) {
+            $orders->where(function (Builder $query) use ($filters): void {
+                $query->where('order_number', 'like', '%'.$filters['q'].'%')
+                    ->orWhereHas('user', function (Builder $userQuery) use ($filters): void {
+                        $userQuery->where('name', 'like', '%'.$filters['q'].'%')
+                            ->orWhere('email', 'like', '%'.$filters['q'].'%');
+                    });
+            });
+        }
         if (isset($filters['from'])) {
             $orders->whereDate('created_at', '>=', $filters['from']);
         }
