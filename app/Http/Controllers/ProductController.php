@@ -11,23 +11,17 @@ class ProductController extends Controller
     public function home()
     {
         $products = Product::latest()->take(6)->get();
+        $heroSlides = [
+            'images/outdoor-hiking-boot.png',
+            'images/hiketech-hiking-boot.jpg',
+        ];
 
-        return view('home', compact('products'));
-    }
-
-    // Katalog produk
-    public function index()
-    {
-        $products = Product::all();
-
-        return view('products', compact('products'));
+        return view('home', compact('products', 'heroSlides'));
     }
 
     // Detail produk
-    public function show($id)
+    public function show(Product $product)
     {
-        $product = Product::findOrFail($id);
-
-        return view('detail', compact('product'));
+        return view('shop.product', compact('product'));
     }
 }

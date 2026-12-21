@@ -6,13 +6,19 @@ use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    protected $table = 'produk';
-
     protected $fillable = [
         'name',
-        'description',
+        'sku',
         'price',
         'stock',
-        'image',
+        'image_path',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'stock' => 'integer',
+        ];
+    }
 }

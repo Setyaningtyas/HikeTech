@@ -1,16 +1,16 @@
 
 <footer class="footer" id="about">
-    <h2>HIKE<span>TECT</span></h2>
+    <h2>Hike<span>Tech</span></h2>
 
     <p>
-        Equip Your Journey. Explore Beyond Limits.
+        Bekal perjalananmu. Jelajahi lebih jauh.
     </p>
 
     <p>
-        Your trusted outdoor equipment store.
+        Perlengkapan untuk setiap perjalanan di alam terbuka.
     </p>
 
     <p class="copyright">
-        &copy; 2026 HikeTect. All Rights Reserved.
+        &copy; {{ date('Y') }} HikeTech. Hak cipta dilindungi.
     </p>
 </footer>
