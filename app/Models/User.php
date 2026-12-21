@@ -9,10 +9,26 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string $password
+ * @property string $role
+ * @property bool $is_blocked
+ * @property \Illuminate\Support\Carbon|null $blocked_at
+ * @property string|null $block_reason
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens,HasFactory, Notifiable;
+
+    public const ROLE_CUSTOMER = 'pelanggan';
+
+    public const ROLE_EMPLOYEE = 'karyawan';
+
+    public const ROLE_ADMIN = 'admin';
 
     /**
      * The attributes that are mass assignable.
@@ -45,6 +61,13 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_blocked' => 'boolean',
+            'blocked_at' => 'datetime',
         ];
+    }
+
+    public function hasStaffAccess(): bool
+    {
+        return \in_array($this->role, [self::ROLE_EMPLOYEE, self::ROLE_ADMIN], true);
     }
 }

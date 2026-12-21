@@ -1,39 +1,51 @@
-<x-guest-layout>
-    <form method="POST" action="{{ route('password.store') }}">
-        @csrf
+@extends('layouts.app')
 
-        <!-- Password Reset Token -->
-        <input type="hidden" name="token" value="{{ $request->route('token') }}">
+@section('title', 'Atur Kata Sandi Baru — HikeTech')
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+@section('content')
+    <section class="auth-page">
+        <div class="auth-story">
+            <div>
+                <span class="story-tag">Hanya selangkah lagi</span>
+                <h1>Buat kata sandi baru.</h1>
+                <p>Gunakan kata sandi yang kuat agar akunmu tetap terlindungi.</p>
+            </div>
+            <span class="story-foot">Tautan reset berlaku selama 30 menit dan hanya dapat digunakan sekali.</span>
         </div>
+        <div class="auth-form">
+            @if ($linkIsValid)
+                <h2>Atur kata sandi</h2>
+                <p class="form-intro">Masukkan kata sandi baru untuk {{ $email }}.</p>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+                @if ($errors->any())
+                    <div class="form-error" role="alert">{{ $errors->first() }}</div>
+                @endif
+
+                <form method="POST" action="{{ route('password.reset.store', ['token' => $token]) }}">
+                    @csrf
+                    <input type="hidden" name="email" value="{{ $email }}">
+                    <div class="field">
+                        <label for="password">Kata sandi baru</label>
+                        <div class="password-control">
+                            <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="64" required autofocus>
+                            @include('components.password-toggle', ['target' => 'password'])
+                        </div>
+                        @error('password') <p class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="field">
+                        <label for="password_confirmation">Ulangi kata sandi baru</label>
+                        <div class="password-control">
+                            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
+                            @include('components.password-toggle', ['target' => 'password_confirmation'])
+                        </div>
+                    </div>
+                    <button class="button" type="submit">Simpan kata sandi</button>
+                </form>
+            @else
+                <h2>Tautan tidak berlaku</h2>
+                <p class="form-intro">Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru untuk melanjutkan.</p>
+                <a class="button" href="{{ route('password.request') }}">Minta tautan baru</a>
+            @endif
         </div>
-
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Reset Password') }}
-            </x-primary-button>
-        </div>
-    </form>
-</x-guest-layout>
+    </section>
+@endsection

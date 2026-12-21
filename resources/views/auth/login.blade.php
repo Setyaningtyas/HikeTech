@@ -1,47 +1,47 @@
-<x-guest-layout>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+@extends('layouts.app')
 
-    <form method="POST" action="{{ route('login') }}">
-        @csrf
+@section('title', 'Masuk — HikeTech')
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+@section('content')
+    <section class="auth-page">
+        <div class="auth-story">
+            <div>
+                <span class="story-tag">Jelajah lebih jauh</span>
+                <h1>Petualanganmu dimulai di sini.</h1>
+                <p>Masuk ke akun HikeTech untuk membeli dan menemukan perlengkapan mendakimu.</p>
+            </div>
+            <span class="story-foot">Cari perlengkapan lengkap dan mulai perjalanan gokilmu!.</span>
         </div>
+        <div class="auth-form">
+            <h2>Selamat datang kembali</h2>
+            <p class="form-intro">Masuk menggunakan email dan kata sandi akunmu.</p>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-            </label>
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
+            @if ($errors->any())
+                <div class="form-error" role="alert">{{ $errors->first() }}</div>
             @endif
 
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
+            <form method="POST" action="{{ route('login.store') }}">
+                @csrf
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" maxlength="254" required autofocus>
+                    @error('email') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+                <div class="field">
+                    <label for="password">Kata sandi</label>
+                    <div class="password-control">
+                        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="64" required>
+                        @include('components.password-toggle', ['target' => 'password'])
+                    </div>
+                    @error('password') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+                <a class="text-link forgot-link" href="{{ route('password.request') }}">Lupa kata sandi?</a>
+                @if (session('status'))
+                    <div class="form-success" role="status">{{ session('status') }}</div>
+                @endif
+                <button class="button" type="submit">Masuk</button>
+            </form>
+            <p class="form-switch">Belum punya akun? <a class="text-link" href="{{ route('register') }}">Daftar sekarang</a></p>
         </div>
-    </form>
-</x-guest-layout>
+    </section>
+@endsection
