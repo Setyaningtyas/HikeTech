@@ -7,7 +7,7 @@
         <div class="auth-story">
             <div>
                 <span class="story-tag">Mulai perjalananmu</span>
-                <h1>Gabung Hiketech hari ini, Petualangan seru siap menanti!</h1>
+                <h1>Gabung HikeTech hari ini, Petualangan seru siap menanti!</h1>
                 <p>Buat akun HikeTech dan bersiap untuk petualangan berikutnya.</p>
             </div>
             <span class="story-foot">Temukan perlengkapan untuk setiap jalur.</span>

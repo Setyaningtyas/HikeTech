@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $sku
  * @property string $price
  * @property int $stock
+ * @property string|null $image_path
  */
 class Product extends Model
 {
@@ -21,6 +22,7 @@ class Product extends Model
         'sku',
         'price',
         'stock',
+        'image_path',
     ];
 
     protected function casts(): array

@@ -20,15 +20,15 @@
 
         <article class="staff-card">
             <h2>Tambah produk</h2>
-            <form method="POST" action="{{ route('staff.products.store') }}" class="staff-form">
+            <form method="POST" enctype="multipart/form-data" action="{{ route('staff.products.store') }}" class="staff-form">
                 @csrf
                 <div class="field">
                     <label for="name">Nama produk</label>
                     <input id="name" name="name" value="{{ old('name') }}" minlength="2" maxlength="150" required>
                 </div>
                 <div class="field">
-                    <label for="sku">Kode SKU</label>
-                    <input id="sku" name="sku" value="{{ old('sku') }}" maxlength="64" required>
+                    <label>SKU</label>
+                    <p class="staff-description">SKU dibuat otomatis berdasarkan nama produk saat disimpan.</p>
                 </div>
                 <div class="field">
                     <label for="price">Harga (Rp)</label>
@@ -37,6 +37,11 @@
                 <div class="field">
                     <label for="stock">Stok awal</label>
                     <input id="stock" name="stock" type="number" value="{{ old('stock', '0') }}" min="0" max="1000000000" step="1" required>
+                </div>
+                <div class="field field-full">
+                    <label for="image">Gambar produk (JPG, PNG, atau WebP; maksimal 2 MB)</label>
+                    <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                    @error('image') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
                 <button class="button field-full" type="submit">Simpan produk</button>
             </form>
@@ -47,6 +52,7 @@
                 <thead>
                     <tr>
                         <th>Produk</th>
+                        <th>Gambar</th>
                         <th>SKU</th>
                         <th>Harga</th>
                         <th>Stok</th>
@@ -57,6 +63,13 @@
                     @forelse ($products as $product)
                         <tr>
                             <td>{{ $product->name }}</td>
+                            <td>
+                                @if ($product->image_path)
+                                    <img class="product-thumb" src="{{ asset('storage/'.$product->image_path) }}" alt="Gambar {{ $product->name }}">
+                                @else
+                                    <span class="product-thumb product-image-placeholder">Belum ada</span>
+                                @endif
+                            </td>
                             <td>{{ $product->sku }}</td>
                             <td>Rp{{ number_format((float) $product->price, 0, ',', '.') }}</td>
                             <td>{{ number_format($product->stock, 0, ',', '.') }}</td>
@@ -70,7 +83,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5">Belum ada produk. Tambahkan produk melalui formulir di atas.</td></tr>
+                        <tr><td colspan="6">Belum ada produk. Tambahkan produk melalui formulir di atas.</td></tr>
                     @endforelse
                 </tbody>
             </table>

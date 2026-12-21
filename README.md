@@ -10,21 +10,15 @@ Aplikasi e-commerce jual beli alat gunung
 - Node.js dan npm
 
 ### Setup pertama kali
-
-Buka PowerShell di folder proyek. Jika `.env` sudah ada, jangan menimpanya; jika belum, salin dari contoh.
-
 ```powershell
 composer install
 
-if (-not (Test-Path .env)) {
-    Copy-Item .env.example .env
-}
-if (-not (Test-Path database\database.sqlite)) {
-    New-Item -ItemType File -Path database\database.sqlite | Out-Null
-}
+copy .env.example .env
 
-php artisan key:generate
+php artisan key:generate -> dipakai untuk membuat kunci enkripsi acak (APP_KEY) di aplikasi Laravel dan menyimpannya ke file .env. Kunci ini dipakai Laravel buat mengamankan proses enkripsi/dekripsi—seperti data sesi (session), cookies, token CSRF, dan signed URL.
+
 php artisan migrate
+php artisan storage:link
 npm install
 npm run build
 ```
@@ -59,18 +53,15 @@ php artisan db:seed --class="Database\Seeders\RoleAccountsSeeder"
 ### Menjalankan web
 
 ```powershell
-php artisan serve --host=127.0.0.1 --port=8000
+php artisan serve
 ```
-
-Biarkan terminal tersebut tetap terbuka, lalu buka <http://127.0.0.1:8000> di browser. Untuk
-menghentikan server, tekan `Ctrl+C` di terminal.
+Untuk menghentikan server, tekan `Ctrl+C` di terminal.
 
 Untuk menjalankan tes:
 
 ```powershell
 php artisan test
 ```
-
 
 ## Database dan role
 
@@ -89,3 +80,20 @@ ada tombol tampil/sembunyi.
 Karyawan dan admin dapat menambah produk, menambah stok dengan jumlah bilangan bulat, melihat profil
 pelanggan, serta melakukan/membatalkan blacklist dengan alasan. Pelanggan yang diblokir ditolak saat
 login dan otomatis dikeluarkan dari sesi aktif pada permintaan berikutnya.
+
+## Dashboard admin dan transaksi pelanggan
+
+Admin masuk melalui `/admin`. Dashboard berisi laporan pesanan, pendapatan yang sudah dibayar, serta
+filter tanggal. Admin dapat membuat/mengubah/menghapus produk, mengelola akun pelanggan dan karyawan,
+serta mengubah status pembayaran dan pemenuhan pesanan. Akun pelanggan/karyawan yang mempunyai
+riwayat pesanan tidak bisa dihapus agar jejak transaksi tetap tersimpan.
+
+Pelanggan melihat katalog di `/produk`, mengelola `/keranjang`, checkout dengan alamat pengiriman,
+dan membuka `/riwayat-pesanan`. Checkout mengurangi stok dalam transaksi database serta membuat
+pesanan berstatus `belum_dibayar`. Tombol pembayaran adalah **simulasi lokal**, bukan payment gateway
+dan tidak memproses uang. Pesanan yang belum dibayar dapat dibatalkan admin; stoknya dikembalikan.
+
+Gambar produk dapat diunggah oleh admin maupun karyawan sebagai JPG, PNG, atau WebP hingga 2 MB.
+Setelah setup awal atau deploy baru, jalankan `php artisan storage:link` agar gambar di public
+storage dapat ditampilkan. SKU dibuat otomatis dari nama produk dengan akhiran unik; tidak perlu
+diisi saat membuat produk dan tidak dapat diubah dari formulir edit.

@@ -6,7 +6,9 @@ use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\RoleAccountsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StaffTest extends TestCase
@@ -79,12 +81,12 @@ class StaffTest extends TestCase
 
         $this->post(route('staff.products.store'), [
             'name' => 'Sepatu Jelajah',
-            'sku' => 'shoe-001',
             'price' => '125000',
             'stock' => '7',
         ])->assertRedirect(route('staff.products'));
 
-        $product = Product::where('sku', 'SHOE-001')->firstOrFail();
+        $product = Product::where('name', 'Sepatu Jelajah')->firstOrFail();
+        $this->assertMatchesRegularExpression('/^SEPATU-JELAJAH-[A-Z0-9]{8}$/', $product->sku);
         $this->assertSame(7, $product->stock);
         $this->get(route('staff.products'))
             ->assertOk()
@@ -108,6 +110,24 @@ class StaffTest extends TestCase
             'id' => $product->id,
             'stock' => 15,
         ]);
+    }
+
+    public function test_employee_can_upload_an_image_when_creating_a_product(): void
+    {
+        Storage::fake('public');
+        $employee = User::factory()->create(['role' => User::ROLE_EMPLOYEE]);
+
+        $this->actingAs($employee)->post(route('staff.products.store'), [
+            'name' => 'Sepatu Gunung',
+            'price' => '400000',
+            'stock' => '3',
+            'image' => $this->fakePng('boot.png'),
+        ])->assertRedirect(route('staff.products'));
+
+        $product = Product::where('name', 'Sepatu Gunung')->firstOrFail();
+        $this->assertMatchesRegularExpression('/^SEPATU-GUNUNG-[A-Z0-9]{8}$/', $product->sku);
+        $this->assertNotNull($product->image_path);
+        Storage::disk('public')->assertExists($product->image_path);
     }
 
     public function test_employee_can_edit_their_private_profile_without_changing_role(): void
@@ -197,5 +217,12 @@ class StaffTest extends TestCase
 
         $newUser = User::where('email', 'new@example.com')->firstOrFail();
         $this->assertSame(User::ROLE_CUSTOMER, $newUser->role);
+    }
+
+    private function fakePng(string $name): UploadedFile
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=');
+
+        return UploadedFile::fake()->createWithContent($name, $png);
     }
 }

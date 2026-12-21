@@ -4,13 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Services\ProductSkuGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use RuntimeException;
 
 class StaffController extends Controller
 {
@@ -26,28 +25,26 @@ class StaffController extends Controller
     public function products(): View
     {
         return view('staff.products', [
-            'products' => Product::orderBy('name')->paginate(15),
+            'products' => Product::orderBy('name')->paginate(20),
         ]);
     }
 
-    public function storeProduct(Request $request): RedirectResponse
+    public function storeProduct(Request $request, ProductSkuGenerator $skuGenerator): RedirectResponse
     {
-        $sku = $request->input('sku');
+        $data = $this->validateProduct($request);
+        $image = $data['image'] ?? null;
+        unset($data['image']);
+        $data['sku'] = $skuGenerator->generate($data['name']);
 
-        if (\is_string($sku)) {
-            $request->merge(['sku' => strtoupper(trim($sku))]);
+        if ($image) {
+            $imagePath = $image->store('products', 'public');
+
+            if (! $imagePath) {
+                return back()->withErrors(['image' => 'Gambar gagal disimpan. Coba pilih file lain.'])->withInput();
+            }
+
+            $data['image_path'] = $imagePath;
         }
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'min:2', 'max:150'],
-            'sku' => ['required', 'string', 'alpha_dash', 'max:64', 'unique:products,sku'],
-            'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-            'stock' => ['required', 'integer', 'min:0', 'max:1000000000'],
-        ], [
-            'sku.unique' => 'Kode SKU sudah digunakan.',
-            'stock.integer' => 'Stok harus berupa bilangan bulat.',
-            'stock.min' => 'Stok awal tidak boleh kurang dari nol.',
-        ]);
 
         Product::create($data);
 
@@ -58,25 +55,11 @@ class StaffController extends Controller
     {
         $data = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
-        ], [
-            'quantity.required' => 'Jumlah penambahan stok wajib diisi.',
-            'quantity.integer' => 'Jumlah stok harus berupa bilangan bulat.',
-            'quantity.min' => 'Jumlah penambahan stok minimal 1.',
         ]);
 
-        $quantity = (int) $data['quantity'];
-        $updated = Product::query()
-            ->whereKey($product->getKey())
-            ->where('stock', '<=', 1_000_000_000 - $quantity)
-            ->increment('stock', $quantity);
+        $product->increment('stock', $data['quantity']);
 
-        if ($updated !== 1) {
-            return back()->withErrors([
-                'quantity' => 'Stok produk sudah mencapai batas maksimum.',
-            ]);
-        }
-
-        return back()->with('status', "Stok {$product->name} berhasil ditambahkan.");
+        return back()->with('status', "Stok {$product->name} ditambahkan.");
     }
 
     public function customers(): View
@@ -92,7 +75,7 @@ class StaffController extends Controller
     {
         abort_unless($customer->role === User::ROLE_CUSTOMER, 404);
 
-        return view('staff.customers.show', compact('customer'));
+        return view('staff.customers.show', ['customer' => $customer]);
     }
 
     public function blockCustomer(Request $request, User $customer): RedirectResponse
@@ -101,20 +84,14 @@ class StaffController extends Controller
 
         $data = $request->validate([
             'block_reason' => ['required', 'string', 'min:3', 'max:500'],
-        ], [
-            'block_reason.required' => 'Alasan blacklist wajib diisi.',
-            'block_reason.min' => 'Alasan minimal 3 karakter.',
-            'block_reason.max' => 'Alasan maksimal 500 karakter.',
         ]);
 
         $customer->is_blocked = true;
-        $customer->blocked_at = Carbon::now();
+        $customer->blocked_at = now();
         $customer->block_reason = $data['block_reason'];
         $customer->save();
 
-        return redirect()
-            ->route('staff.customers.show', $customer)
-            ->with('status', 'Pelanggan berhasil dimasukkan ke daftar blacklist.');
+        return redirect()->route('staff.customers.show', $customer);
     }
 
     public function unblockCustomer(User $customer): RedirectResponse
@@ -126,59 +103,51 @@ class StaffController extends Controller
         $customer->block_reason = null;
         $customer->save();
 
-        return redirect()
-            ->route('staff.customers.show', $customer)
-            ->with('status', 'Pelanggan berhasil dikeluarkan dari daftar blacklist.');
+        return redirect()->route('staff.customers.show', $customer);
     }
 
-    public function editProfile(Request $request): View
+    public function editProfile(): View
     {
-        return view('staff.profile', [
-            'employee' => $request->user(),
-        ]);
+        return view('staff.profile', ['employee' => request()->user()]);
     }
 
     public function updateProfile(Request $request): RedirectResponse
     {
         $employee = $request->user();
-        $emailInput = $request->input('email');
-
-        if (\is_string($emailInput)) {
-            $request->merge(['email' => strtolower(trim($emailInput))]);
-        }
+        abort_unless($employee instanceof User && $employee->hasStaffAccess(), 403);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:100', "regex:/^[\pL\pM][\pL\pM\s'.-]*$/u"],
-            'email' => [
-                'required',
-                'email:rfc',
-                'max:254',
-                Rule::unique('users', 'email')->ignore($employee->getAuthIdentifier()),
-            ],
+            'email' => ['required', 'email:rfc', 'max:254', 'unique:users,email,'.$employee->id],
             'password' => ['nullable', 'string', 'min:8', 'max:64', 'confirmed'],
         ], [
             'name.regex' => 'Nama hanya boleh berisi huruf, spasi, titik, tanda hubung, atau apostrof.',
-            'email.email' => 'Masukkan alamat email yang valid.',
             'email.unique' => 'Email ini sudah digunakan.',
-            'password.min' => 'Kata sandi minimal 8 karakter.',
-            'password.max' => 'Kata sandi maksimal 64 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
-        $oldEmail = $employee->email;
         $employee->name = $data['name'];
         $employee->email = strtolower(trim($data['email']));
 
         if (! empty($data['password'])) {
-            $employee->password = Hash::make($data['password']);
+            $employee->password = $data['password'];
         }
 
         $employee->save();
 
-        if ($oldEmail !== $employee->email) {
-            DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
-        }
+        return redirect()->route('staff.profile.edit')->with('status', 'Profil berhasil diperbarui.');
+    }
 
-        return back()->with('status', 'Profil berhasil diperbarui.');
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateProduct(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'stock' => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
     }
 }

@@ -5,9 +5,10 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -16,13 +17,13 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $password
  * @property string $role
  * @property bool $is_blocked
- * @property \Illuminate\Support\Carbon|null $blocked_at
+ * @property Carbon|null $blocked_at
  * @property string|null $block_reason
  */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens,HasFactory, Notifiable;
+    use HasFactory, Notifiable;
 
     public const ROLE_CUSTOMER = 'pelanggan';
 
@@ -69,5 +70,10 @@ class User extends Authenticatable
     public function hasStaffAccess(): bool
     {
         return \in_array($this->role, [self::ROLE_EMPLOYEE, self::ROLE_ADMIN], true);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
     }
 }

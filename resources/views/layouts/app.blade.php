@@ -142,6 +142,21 @@
         .staff-status { display: inline-block; padding: 5px 9px; border-radius: 20px; color: #205a43; background: #e7efe8; font-size: 12px; font-weight: 700; }
         .staff-status-blocked { color: #8e2924; background: #fff0ef; }
         .staff-message { margin-bottom: 20px; }
+        .dashboard-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 20px 0; padding: 18px; border: 1px solid #e1e6df; border-radius: 9px; background: #fff; }
+        .dashboard-filter .field { margin: 0; }
+        .dashboard-filter input, .dashboard-filter select { min-height: 42px; padding: 8px 11px; border: 1px solid #cfd6cf; border-radius: 5px; font: inherit; }
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+        .product-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 7px; background: #e7efe8; }
+        .product-image-placeholder { display: grid; place-items: center; color: #536e5b; font-size: 13px; }
+        .product-thumb { width: 64px; height: 54px; object-fit: cover; border-radius: 5px; background: #e7efe8; }
+        .shop-price { margin: 8px 0; color: #205a43; font-size: 19px; font-weight: 800; }
+        .shop-stock { color: #657169; font-size: 13px; }
+        .shop-card form { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+        .shop-card input[type="number"] { width: 74px; }
+        .shop-total { display: flex; justify-content: space-between; gap: 14px; padding: 16px 0; font-size: 17px; font-weight: 800; }
+        .shop-address { width: 100%; min-height: 110px; padding: 12px; border: 1px solid #cfd6cf; border-radius: 5px; font: inherit; }
+        .order-status { display: inline-block; padding: 5px 9px; border-radius: 20px; color: #76520a; background: #f9f0cc; font-size: 12px; font-weight: 700; }
+        .order-status-paid { color: #205a43; background: #e7efe8; }
         footer { padding: 24px; color: #79837b; font-size: 12px; text-align: center; }
         @media (max-width: 720px) {
             .site-header { height: 66px; padding: 0 18px; }
@@ -168,11 +183,17 @@
             <span class="brand-name">HikeTech</span>
         </a>
         <nav class="nav-actions" aria-label="Navigasi akun">
+            <a href="{{ route('products') }}">Produk</a>
             @auth
                 <span class="nav-user">Halo, {{ auth()->user()->name }}</span>
-                @if (auth()->user()->hasStaffAccess())
+                @if (auth()->user()->role === \App\Models\User::ROLE_ADMIN)
+                    <a href="{{ route('admin.dashboard') }}">Dashboard admin</a>
+                @elseif (auth()->user()->role === \App\Models\User::ROLE_EMPLOYEE)
                     <a href="{{ route('staff.home') }}">Panel karyawan</a>
                     <a href="{{ route('staff.profile.edit') }}">Profil</a>
+                @else
+                    <a href="{{ route('cart') }}">Keranjang ({{ array_sum(session('cart', [])) }})</a>
+                    <a href="{{ route('orders.index') }}">Pesanan saya</a>
                 @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
