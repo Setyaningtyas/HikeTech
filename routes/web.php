@@ -7,7 +7,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ProductController;
+
 
 Route::get('/', [ProductController::class, 'home'])->name('home');
 Route::get('/produk', [TransactionController::class, 'products'])->name('products');
